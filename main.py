@@ -1,29 +1,3 @@
-import asyncio
-import html
-import json
-import logging
-import os
-import subprocess
-import sys
-import time
-from datetime import datetime, timedelta, timezone
-
-
-def ensure_deps():
-    try:
-        from aiogram.client.default import DefaultBotProperties  # noqa: F401
-        return
-    except ImportError:
-        pass
-    print("📦 Устанавливаю aiogram, подожди минуту...")
-    cmd = [sys.executable, "-m", "pip", "install", "-q", "-U", "aiogram>=3.13,<4"]
-    try:
-        subprocess.check_call(cmd)
-    except subprocess.CalledProcessError:
-        try:
-            subprocess.check_call([sys.executable, "-m", "ensurepip", "--upgrade"])
-        except Exception:
-            pass
         try:
             subprocess.check_call(cmd)
         except subprocess.CalledProcessError:
@@ -32,6 +6,33 @@ def ensure_deps():
 
 
 ensure_deps()
+print("▶ MiniTim Support: запуск...", flush=True)
 
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
+from aiogram.enums import ParseMode
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.filters import Command, CommandStart
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
+from aiogram.types import (
+    CallbackQuery, InlineKeyboardButton as Btn, InlineKeyboardMarkup,
+    BotCommand, BotCommandScopeChat, KeyboardButton, MenuButtonCommands,
+    Message, ReplyKeyboardMarkup,
+)
+
+# ====================== НАСТРОЙКИ ======================
+BOT_TOKEN = "9106374678:AAGi0HhoW-oE_fCm4j8_9_O2kPBt7QSclWk" or os.getenv("BOT_TOKEN") or os.getenv("TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or ""
+ADMIN_IDS = [7869659514, 6413320766]
+PLAY_URL = "https://t.me/minitimx"
+SITE_URL = "https://site.minitim.fun"
+SERVER_ADDR = "minitim.fun:19253"
+DATA_FILE = os.getenv("TICKETS_FILE") or os.path.join(
+    os.getenv("DATA_DIR") or os.path.dirname(os.path.abspath(__file__)), "tickets.json")
+TZ = timezone(timedelta(hours=3))
+ADMIN_BTN = "📋 Обращения"
+SPAM_DELAY = 30  # секунд между новыми обращениями
+
+# Категории обращений: ключ -> (название, подсказка игроку)
+CATS = {
+    "idea": ("💡 Предложить идею", "Опишите вашу идею: что добавить или изменить на сервере и зачем это нужно."),
